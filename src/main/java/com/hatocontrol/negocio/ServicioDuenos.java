@@ -33,9 +33,9 @@ public class ServicioDuenos {
 
     public DuenoResponse registrarDueno(Long fincaId, DuenoRequest solicitud) {
         String nombre = normalizarNombre(solicitud.nombre());
-        if (duenos.buscarPorNombre(fincaId, nombre).isPresent()) {
-            throw new ReglaNegocioException(nombre + " ya está registrado como dueño en la finca.");
-        }
+        duenos.buscarPorNombre(fincaId, nombre).ifPresent(existente -> {
+            throw new ReglaNegocioException(existente.getNombre() + " ya está registrado como dueño en la finca.");
+        });
         return new DuenoResponse(crear(fincaId, nombre).getNombre(), 0);
     }
 
