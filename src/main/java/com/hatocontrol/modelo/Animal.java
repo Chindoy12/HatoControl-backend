@@ -37,6 +37,10 @@ public class Animal {
     @JoinColumn(name = "parto_id")
     private Parto parto;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "dueno_id")
+    private Dueno dueno;
+
     public Animal() {
     }
 
@@ -100,6 +104,14 @@ public class Animal {
         this.parto = parto;
     }
 
+    public Dueno getDueno() {
+        return dueno;
+    }
+
+    public void setDueno(Dueno dueno) {
+        this.dueno = dueno;
+    }
+
     // ---- Comportamiento de la vista lógica ----
 
     public Integer calcularEdadMeses(LocalDate hoy) {
@@ -122,6 +134,14 @@ public class Animal {
 
     public void pasarAEngorde() {
         this.proposito = Proposito.ENGORDE;
+    }
+
+    public boolean esDelGanadero() {
+        return dueno == null;
+    }
+
+    public boolean perteneceA(String nombreDueno) {
+        return dueno != null && dueno.getNombre().equalsIgnoreCase(nombreDueno.trim());
     }
 
     public boolean esHembraDeLeche() {

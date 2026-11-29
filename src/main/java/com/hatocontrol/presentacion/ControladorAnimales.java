@@ -31,8 +31,9 @@ public class ControladorAnimales {
 
     @GetMapping
     public List<AnimalResponse> listar(@RequestParam(required = false) String filtro, @RequestParam(required = false) Sexo sexo,
-            @RequestParam(required = false) Proposito proposito, HttpServletRequest peticion) {
-        return servicioAnimales.listar(this.filtro.obtenerFinca(peticion), filtro, sexo, proposito);
+            @RequestParam(required = false) Proposito proposito, @RequestParam(required = false) String dueno,
+            @RequestParam(defaultValue = "false") boolean delGanadero, HttpServletRequest peticion) {
+        return servicioAnimales.listar(this.filtro.obtenerFinca(peticion), filtro, sexo, proposito, dueno, delGanadero);
     }
 
     @GetMapping("/{codigoArete}")

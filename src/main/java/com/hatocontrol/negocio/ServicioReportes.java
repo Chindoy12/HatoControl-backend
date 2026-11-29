@@ -101,7 +101,7 @@ public class ServicioReportes {
         List<String> filas = new ArrayList<>();
         switch (tipo) {
             case "ANIMALES" -> {
-                for (AnimalResponse a : servicioAnimales.listar(fincaId, null, null, null)) {
+                for (AnimalResponse a : servicioAnimales.listar(fincaId, null, null, null, null, false)) {
                     filas.add(fila(a.codigoArete(), texto(a.nombre()), a.sexo().name(), a.proposito().name(),
                             a.edadMeses() == null ? "" : String.valueOf(a.edadMeses())));
                 }

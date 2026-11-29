@@ -30,16 +30,18 @@ public class ServicioAnimales {
     private final IRepositorioPesos pesos;
     private final IRepositorioPartos partos;
     private final IRepositorioLeche leche;
+    private final ServicioDuenos servicioDuenos;
     private final Clock reloj;
 
     public ServicioAnimales(IRepositorioAnimales animales, IRepositorioFincas fincas, IRepositorioSanitario sanitario,
-            IRepositorioPesos pesos, IRepositorioPartos partos, IRepositorioLeche leche, Clock reloj) {
+            IRepositorioPesos pesos, IRepositorioPartos partos, IRepositorioLeche leche, ServicioDuenos servicioDuenos, Clock reloj) {
         this.animales = animales;
         this.fincas = fincas;
         this.sanitario = sanitario;
         this.pesos = pesos;
         this.partos = partos;
         this.leche = leche;
+        this.servicioDuenos = servicioDuenos;
         this.reloj = reloj;
     }
 
@@ -53,15 +55,18 @@ public class ServicioAnimales {
         animal.setFinca(fincas.buscarPorId(fincaId).orElseThrow());
         animal.setCodigoArete(arete);
         copiarDatos(solicitud, animal);
+        animal.setDueno(servicioDuenos.obtenerOCrear(fincaId, solicitud.dueno()));
         animales.guardar(animal);
         return aRespuesta(animal);
     }
 
     @Transactional(readOnly = true)
-    public List<AnimalResponse> listar(Long fincaId, String filtro, Sexo sexo, Proposito proposito) {
+    public List<AnimalResponse> listar(Long fincaId, String filtro, Sexo sexo, Proposito proposito, String dueno, boolean delGanadero) {
         return animales.listar(fincaId, filtro).stream()
                 .filter(a -> sexo == null || a.getSexo() == sexo)
                 .filter(a -> proposito == null || a.getProposito() == proposito)
+                .filter(a -> !delGanadero || a.esDelGanadero())
+                .filter(a -> dueno == null || dueno.isBlank() || a.perteneceA(dueno))
                 .map(this::aRespuesta)
                 .toList();
     }
@@ -79,6 +84,7 @@ public class ServicioAnimales {
         validarDatos(solicitud);
         animal.setCodigoArete(areteNuevo);
         copiarDatos(solicitud, animal);
+        animal.setDueno(servicioDuenos.obtenerOCrear(fincaId, solicitud.dueno()));
         animales.guardar(animal);
         return aRespuesta(animal);
     }
@@ -129,7 +135,7 @@ public class ServicioAnimales {
 
     AnimalResponse aRespuesta(Animal a) {
         return new AnimalResponse(a.getCodigoArete(), a.getNombre(), a.getSexo(), a.getFechaNacimiento(),
-                a.calcularEdadMeses(LocalDate.now(reloj)), a.getProposito());
+                a.calcularEdadMeses(LocalDate.now(reloj)), a.getProposito(), a.esDelGanadero() ? null : a.getDueno().getNombre());
     }
 
     static String normalizarArete(String arete) {

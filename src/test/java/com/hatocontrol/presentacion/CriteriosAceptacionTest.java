@@ -986,4 +986,60 @@ class CriteriosAceptacionTest {
         assertFalse(SeguridadTest.CorreoDePrueba.recibio(ADMIN));
         assertFalse(SeguridadTest.CorreoDePrueba.recibio("nadie@x.example"));
     }
+
+    // ---------- Dueños de animales ----------
+
+    static String animalConDueno(String arete, String sexo, String proposito, String dueno) {
+        return "{\"codigoArete\":\"" + arete + "\",\"sexo\":\"" + sexo + "\",\"proposito\":\"" + proposito + "\",\"dueno\":"
+                + (dueno == null ? "null" : "\"" + dueno + "\"") + "}";
+    }
+
+    @Test
+    @DisplayName("Dueños C1 · Tizón es de David: se ve en el animal, en la lista de dueños y al filtrar")
+    void duenos_c1_animalDeDavid() {
+        ClientePrueba c = ganadero();
+        esperar(200, c.get("/api/animales/CO-0231"), "\"dueno\":\"David\"");
+        esperar(200, c.get("/api/animales/CO-0105"), "\"dueno\":null");
+        esperar(200, c.get("/api/duenos"), "{\"nombre\":\"David\",\"cantidadAnimales\":1}");
+        Respuesta deDavid = c.get("/api/animales?dueno=david");
+        esperar(200, deDavid, "CO-0231");
+        sinTexto(deDavid, "CO-0105", "CO-0142");
+        Respuesta delGanadero = c.get("/api/animales?delGanadero=true");
+        esperar(200, delGanadero, "CO-0105");
+        sinTexto(delGanadero, "CO-0231");
+    }
+
+    @Test
+    @DisplayName("Dueños C2 · Escribir un nombre nuevo crea el dueño; el mismo nombre en otra forma es el mismo dueño")
+    void duenos_c2_crearYReusarDueno() {
+        ClientePrueba c = fincaNueva("Finca Duenos", "duenos@prueba.example");
+        esperar(201, c.post("/api/animales", animalConDueno("D-001", "MACHO", "ENGORDE", "  Sofía   Pérez ")), "\"dueno\":\"Sofía Pérez\"");
+        esperar(201, c.post("/api/animales", animalConDueno("D-002", "HEMBRA", "LECHE", "sofía pérez")), "\"dueno\":\"Sofía Pérez\"");
+        esperar(201, c.post("/api/animales", animalConDueno("D-003", "HEMBRA", "ENGORDE", null)), "\"dueno\":null");
+        Respuesta lista = c.get("/api/duenos");
+        esperar(200, lista, "{\"nombre\":\"Sofía Pérez\",\"cantidadAnimales\":2}");
+        assertEquals(1, lista.cuerpo().split("\"nombre\"").length - 1, lista.cuerpo());
+        Respuesta deSofia = c.get("/api/animales?dueno=Sof%C3%ADa%20P%C3%A9rez");
+        esperar(200, deSofia, "D-001", "D-002");
+        sinTexto(deSofia, "D-003");
+        Respuesta delGanadero = c.get("/api/animales?delGanadero=true");
+        esperar(200, delGanadero, "D-003");
+        sinTexto(delGanadero, "D-001", "D-002");
+        // Quitar el dueño: el animal vuelve a ser del ganadero.
+        esperar(200, c.put("/api/animales/D-001", animalConDueno("D-001", "MACHO", "ENGORDE", "")), "\"dueno\":null");
+        esperar(200, c.get("/api/duenos"), "{\"nombre\":\"Sofía Pérez\",\"cantidadAnimales\":1}");
+    }
+
+    @Test
+    @DisplayName("Dueños C3 · Registrar un dueño sin animales; no se repite y cada finca ve solo los suyos")
+    void duenos_c3_registrarDuenoYSeparacionDeFincas() {
+        ClientePrueba admin = administrador();
+        esperar(201, admin.post("/api/duenos", "{\"nombre\":\"Luisa\"}"), "{\"nombre\":\"Luisa\",\"cantidadAnimales\":0}");
+        esperar(422, admin.post("/api/duenos", "{\"nombre\":\"LUISA\"}"), "Luisa ya está registrado como dueño en la finca.");
+        esperar(400, admin.post("/api/duenos", "{\"nombre\":\"  \"}"), "Escribe el nombre del dueño.");
+        Respuesta otraFinca = ClientePrueba.conSesion(puerto, OTRA_FINCA).get("/api/duenos");
+        esperar(200, otraFinca);
+        sinTexto(otraFinca, "David", "Luisa");
+        esperar(401, new ClientePrueba(puerto).get("/api/duenos"));
+    }
 }

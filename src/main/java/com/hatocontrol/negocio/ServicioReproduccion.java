@@ -67,7 +67,7 @@ public class ServicioReproduccion {
             if (!aretes.add(arete) || animales.buscarPorArete(fincaId, arete).isPresent()) {
                 throw new ReglaNegocioException("El código de arete " + arete + " ya está registrado en la finca.");
             }
-            servicioAnimales.validarDatos(new AnimalRequest(arete, cria.nombre(), cria.sexo(), fechaParto, cria.proposito()));
+            servicioAnimales.validarDatos(new AnimalRequest(arete, cria.nombre(), cria.sexo(), fechaParto, cria.proposito(), null));
         }
     }
 
